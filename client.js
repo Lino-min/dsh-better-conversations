@@ -76,16 +76,19 @@ window.__ModuleLoader__.load({
       'hidden.when': '隐藏于 {time}',
       'hidden.undo': '撤销',
       'menu.delete': '删除会话',
-      'menu.deleteHint': '移到「已归档」，可恢复',
-      'dialog.deleteTitle': '删除这个会话？',
-      'dialog.deleteBody': '「{title}」会从左侧栏移到「已归档」，会话记录不会被永久删除，可以随时恢复。',
-      'dialog.deleteHint': '如果会话仍在运行，请先停止它。',
-      'dialog.deleteConfirm': '删除会话',
+      'menu.deleteHint': '永久删除，无法恢复',
+      'dialog.deleteTitle': '永久删除这个会话？',
+      'dialog.deleteBody': '「{title}」的会话日志会被永久删除，无法恢复；它的收藏和隐藏记录也会一起清理。',
+      'dialog.deleteHint': '如果会话仍在运行，请先停止。删除正在查看的会话会关闭它的对话。',
+      'dialog.deleteConfirm': '永久删除',
       'dialog.cancel': '取消',
       'dialog.deleting': '正在删除…',
       'dialog.deleteFailed': '删除失败，请重试。',
       'dialog.deleteActive': '这个会话仍在运行，请先停止后再删除。',
-      'dialog.deleted': '已删除「{title}」，可从「已归档」恢复',
+      'dialog.deleteLocked': '会话文件正被占用，先停止或刷新后再试。',
+      'dialog.deleteMissing': '这个会话已经不存在。',
+      'dialog.deleteUnsupported': '当前存储后端不支持永久删除。',
+      'dialog.deleted': '已永久删除「{title}」',
       'notice.dismiss': '关闭提示',
       'toast.hide': '已从视图隐藏这条消息',
       'toast.undo': '撤销',
@@ -157,16 +160,19 @@ window.__ModuleLoader__.load({
       'hidden.when': 'Hidden {time}',
       'hidden.undo': 'Undo',
       'menu.delete': 'Delete conversation',
-      'menu.deleteHint': 'Moves it to Archived; restorable',
-      'dialog.deleteTitle': 'Delete this conversation?',
-      'dialog.deleteBody': '“{title}” moves from the sidebar to Archived. The conversation log is not permanently deleted and can be restored.',
-      'dialog.deleteHint': 'If the conversation is still running, stop it first.',
-      'dialog.deleteConfirm': 'Delete conversation',
+      'menu.deleteHint': 'Permanently deletes; cannot be undone',
+      'dialog.deleteTitle': 'Permanently delete this conversation?',
+      'dialog.deleteBody': 'The conversation log for “{title}” is deleted permanently and cannot be recovered. Its favorites and hidden records are removed too.',
+      'dialog.deleteHint': 'If the conversation is still running, stop it first. Deleting the conversation you are viewing closes it.',
+      'dialog.deleteConfirm': 'Delete permanently',
       'dialog.cancel': 'Cancel',
       'dialog.deleting': 'Deleting…',
       'dialog.deleteFailed': 'Could not delete the conversation. Try again.',
       'dialog.deleteActive': 'This conversation is still running. Stop it first.',
-      'dialog.deleted': 'Deleted “{title}”; restore it from Archived',
+      'dialog.deleteLocked': 'The conversation file is in use. Stop it or refresh, then try again.',
+      'dialog.deleteMissing': 'This conversation no longer exists.',
+      'dialog.deleteUnsupported': 'The current storage backend does not support permanent deletion.',
+      'dialog.deleted': 'Permanently deleted “{title}”',
       'notice.dismiss': 'Dismiss',
       'toast.hide': 'Message hidden from this view',
       'toast.undo': 'Undo',
@@ -1201,6 +1207,19 @@ window.__ModuleLoader__.load({
         }
       }
 
+      async function deleteSession(sessionId) {
+        try {
+          const result = await request('/delete-session', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ sessionId }),
+          })
+          return result
+        } catch {
+          return { ok: false, error: 'network' }
+        }
+      }
+
       function subscribe(listener) {
         listeners.add(listener)
         return () => { listeners.delete(listener) }
@@ -1231,7 +1250,7 @@ window.__ModuleLoader__.load({
       }
 
       return {
-        load, refresh, addFavorite, removeFavorite, addHidden, removeHidden,
+        load, refresh, addFavorite, removeFavorite, addHidden, removeHidden, deleteSession,
         subscribe, subscribeKey, getSnapshot, isFavorite, isHidden, close,
       }
     }
@@ -2043,12 +2062,24 @@ window.__ModuleLoader__.load({
         try {
           const ctx = clientCtxRef.current
           if (ctx === undefined) throw new Error('missing context')
-          await ctx.workspaces.archiveSession(state.sessionId)
+          const result = await store.deleteSession(state.sessionId)
+          if (result.ok !== true) {
+            const code = result.error
+            setFailure(
+              code === 'session_running' ? t('dialog.deleteActive')
+                : code === 'session_locked' ? t('dialog.deleteLocked')
+                  : code === 'session_not_found' ? t('dialog.deleteMissing')
+                    : code === 'session_not_deletable' || code === 'session_persistence_unavailable'
+                      ? t('dialog.deleteUnsupported')
+                      : t('dialog.deleteFailed'),
+            )
+            return
+          }
+          try { await ctx.sessions.refresh?.() } catch { /* the next refresh reconciles */ }
           toast.show(t('dialog.deleted', { title: state.title }))
           dialog.close()
-        } catch (error) {
-          const code = error?.rpcError?.code || error?.code
-          setFailure(code === 'workspace/session-active' ? t('dialog.deleteActive') : t('dialog.deleteFailed'))
+        } catch {
+          setFailure(t('dialog.deleteFailed'))
         } finally {
           setBusy(false)
         }

@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Better conversations",
-    "description": "Adds three controls under each assistant reply: save to favorites, quote the reply into the composer, and hide the message from this local view. The sidebar's per-conversation menu gains a Delete conversation entry that moves the conversation to Archived, where it can be restored. The Better conversations panel manages favorites and hidden messages: favorites sort by saved time, conversation time, project, or session name, and opening one returns to its turn with live session names; hidden messages can be restored one by one. Favorites and hidden records stay in this DSH profile and do not sync across devices; hiding affects the local view only and does not modify the conversation log."
+    "description": "Adds three controls under each assistant reply: save to favorites, quote the reply into the composer, and hide the message from this local view. The sidebar's per-conversation menu gains a Delete conversation entry that permanently deletes the conversation's JSONL log, cannot be undone, and removes its favorites and hidden records. The Better conversations panel manages favorites and hidden messages: favorites sort by saved time, conversation time, project, or session name, and opening one returns to its turn with live session names; hidden messages can be restored one by one. Favorites and hidden records stay in this DSH profile and do not sync across devices; hiding affects the local view only and does not modify the conversation log."
   }
 }

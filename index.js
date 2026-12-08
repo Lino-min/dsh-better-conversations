@@ -6,6 +6,7 @@
  */
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
+import { rm, stat } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
 
@@ -314,6 +315,24 @@ function createStore(ctx) {
     })
   }
 
+  async function forgetSession(sessionId) {
+    if (typeof sessionId !== 'string' || sessionId === '') return
+    await load()
+    return enqueue(async () => {
+      const opened = await ensure()
+      for (const [key, record] of [...favorites.entries()]) {
+        if (record.sessionId !== sessionId) continue
+        await opened.deleteRecord(FAVORITES, key)
+        favorites.delete(key)
+      }
+      for (const [key, record] of [...hidden.entries()]) {
+        if (record.sessionId !== sessionId) continue
+        await opened.deleteRecord(HIDDEN, key)
+        hidden.delete(key)
+      }
+    })
+  }
+
   async function close() {
     if (closed) return
     closed = true
@@ -328,7 +347,57 @@ function createStore(ctx) {
     if (current !== null) await current.close()
   }
 
-  return { listFavorites, addFavorite, removeFavorite, listHidden, addHidden, removeHidden, close }
+  return {
+    listFavorites, addFavorite, removeFavorite,
+    listHidden, addHidden, removeHidden,
+    forgetSession, close,
+  }
+}
+
+async function deleteSessionRecord(ctx, sessionId) {
+  if (typeof sessionId !== 'string' || sessionId === '' || sessionId.length > MAX_ID) {
+    throw new HttpError(400, 'session_invalid')
+  }
+  const agents = ctx.get('agents')
+  const agent = agents?.get?.(sessionId)
+  if (agent !== undefined && agent.status === 'running') {
+    throw new HttpError(409, 'session_running')
+  }
+  const persistence = ctx.get('sessionPersistence')
+  if (persistence === undefined) throw new HttpError(503, 'session_persistence_unavailable')
+  let snapshot
+  try {
+    snapshot = await persistence.stat(sessionId)
+  } catch (error) {
+    warn(ctx, 'session stat failed', error)
+    throw new HttpError(503, 'session_persistence_unavailable')
+  }
+  if (snapshot === undefined) throw new HttpError(404, 'session_not_found')
+  const location = snapshot.location
+  if (location === undefined || location.kind !== 'jsonl' || typeof location.path !== 'string') {
+    throw new HttpError(409, 'session_not_deletable')
+  }
+  if (!/\.jsonl(?:\.(?:zst|zstd|gz))?$/.test(location.path)) {
+    throw new HttpError(409, 'session_not_deletable')
+  }
+  let info
+  try {
+    info = await stat(location.path)
+  } catch {
+    throw new HttpError(404, 'session_not_found')
+  }
+  if (!info.isFile()) throw new HttpError(409, 'session_not_deletable')
+  try {
+    await rm(location.path)
+  } catch (error) {
+    const code = error?.code
+    if (code === 'EPERM' || code === 'EBUSY' || code === 'EACCES') {
+      throw new HttpError(409, 'session_locked')
+    }
+    warn(ctx, `failed to delete session ${sessionId}`, error)
+    throw new HttpError(503, 'session_delete_failed')
+  }
+  return { deleted: true }
 }
 
 function sameOrigin(req) {
@@ -414,6 +483,16 @@ export function apply(ctx) {
           const body = await readJson(req)
           await store.removeHidden(body.sessionId, body.messageId)
           return sendJson(res, 200, { ok: true })
+        }
+        if (path === `${BASE}/api/delete-session`) {
+          const body = await readJson(req)
+          const result = await deleteSessionRecord(ctx, body.sessionId)
+          try {
+            await store.forgetSession(body.sessionId)
+          } catch (error) {
+            warn(ctx, 'session deleted but favorite and hidden cleanup failed', error)
+          }
+          return sendJson(res, 200, { ok: true, ...result })
         }
         return sendJson(res, 404, { ok: false, error: 'not_found' })
       } catch (error) {

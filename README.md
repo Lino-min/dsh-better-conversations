@@ -28,9 +28,9 @@ Quoting uses DSH's `insertQuote`. It fails with a short button notice when the c
 
 Open a conversation's `...` menu (or right-click it) and choose **Delete conversation**.
 
-The conversation moves to **Archived** and leaves the current list. Its log is not permanently deleted and can be restored from Archived. A conversation that is still running is refused; stop it first.
+Confirming **permanently deletes** the conversation's JSONL log; it cannot be recovered. Its favorites and hidden records are removed as well. A conversation that is still running is refused; stop it first.
 
-> This is DSH's supported archive operation, not irreversible physical deletion. The plugin does not rewrite conversation log files.
+> Deletion is irreversible. The plugin handles the default JSONL session log only; other storage backends are refused. Deleting the conversation you are viewing closes it.
 
 ## The Better conversations panel
 
@@ -72,7 +72,9 @@ Records belong to this DSH profile and do not sync across devices or profiles.
 
 - The bookmark, quote, and hide controls appear only on each turn's **final assistant reply**, not on earlier intermediate steps.
 - Hiding is a local-view behavior, not permanent message deletion; the log and model context still contain the message.
-- **Delete conversation** archives the conversation; it is not physical deletion. Use DSH's conversation management for permanent cleanup.
+- **Delete conversation** permanently deletes the JSONL log and cannot be undone; storage backends without a JSONL log are refused.
+- Permanent deletion cleans the session log and this plugin's favorites/hidden records only; attachment files, external indexes, and stale Workspace membership may remain as orphan data.
+- Subagent sessions have their own logs and are not deleted with the parent conversation.
 - Deleted or compacted history cannot be located; the conversation still opens without a landing cue.
 - There is no import, export, or cross-device sync UI.
 
