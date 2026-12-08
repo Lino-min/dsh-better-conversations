@@ -1,0 +1,4 @@
+# Better conversations: Host half for local favorites and hidden-message records.
+- insert:
+    - id: better-conversations
+      name: 'dsh-better-conversations'

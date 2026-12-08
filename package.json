@@ -1,0 +1,62 @@
+{
+  "name": "dsh-better-conversations",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Quote replies to the agent, hide messages locally, delete conversations from the sidebar, and keep cross-conversation favorites.",
+  "author": "lino-min",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Yasmine-Lino/dsh-better-conversations.git"
+  },
+  "homepage": "https://github.com/Yasmine-Lino/dsh-better-conversations#readme",
+  "bugs": {
+    "url": "https://github.com/Yasmine-Lino/dsh-better-conversations/issues"
+  },
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "README.md",
+    "README.zh.md",
+    "使用说明书.md",
+    "LICENSE",
+    "icon.svg"
+  ],
+  "icon": "./icon.svg",
+  "keywords": [
+    "dsh-plugin",
+    "deepseek-harness",
+    "favorites",
+    "bookmarks",
+    "quote",
+    "conversation"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-api-session-controller",
+        "@deepseek-ai/dsh-api-workspace-controller",
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-sidebar",
+        "@deepseek-ai/dsh-client-ui-workspace"
+      ]
+    }
+  }
+}
