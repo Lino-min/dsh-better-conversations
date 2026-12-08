@@ -17,6 +17,7 @@ const BASE = '/better-conversations'
 const UNIT = 'better_conversations'
 const FAVORITES = 'favorites'
 const HIDDEN = 'hidden'
+const META = 'meta'
 const LEGACY_UNIT = 'session_favorites'
 const MAX_BODY = 32 * 1024
 const MAX_ID = 200
@@ -174,7 +175,7 @@ function createStore(ctx) {
       return backend.kv.open({
         name: UNIT,
         version: 1,
-        tables: [FAVORITES, HIDDEN],
+        tables: [FAVORITES, HIDDEN, META],
         hasGlobal: false,
         layout: 'single',
       })
@@ -193,14 +194,17 @@ function createStore(ctx) {
   }
 
   async function migrateLegacy(opened) {
-    if (favorites.size > 0) return
+    if (favorites.size > 0 || hidden.size > 0) {
+      await opened.putRecord(META, 'legacy_migrated', { at: Date.now() })
+      return
+    }
     const legacy = legacyFavorites()
-    if (legacy.length === 0) return
     for (const record of legacy) {
       const key = keyOf(record.sessionId, record.messageId)
       await opened.putRecord(FAVORITES, key, record)
       favorites.set(key, record)
     }
+    await opened.putRecord(META, 'legacy_migrated', { at: Date.now() })
   }
 
   async function load() {
@@ -233,7 +237,8 @@ function createStore(ctx) {
           hidden.set(keyOf(record.sessionId, record.messageId), record)
         }
       }
-      await migrateLegacy(opened)
+      const migrated = contents.tables?.[META]?.legacy_migrated !== undefined
+      if (!migrated) await migrateLegacy(opened)
       loaded = true
     })().finally(() => { loading = null })
     return loading
