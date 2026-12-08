@@ -8,7 +8,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { rm, stat } from 'node:fs/promises'
 import { homedir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { basename, dirname, join, resolve } from 'node:path'
 
 export const name = 'better-conversations'
 export const inject = ['webServer', 'storage']
@@ -387,15 +387,34 @@ async function deleteSessionRecord(ctx, sessionId) {
     throw new HttpError(404, 'session_not_found')
   }
   if (!info.isFile()) throw new HttpError(409, 'session_not_deletable')
+  // A JSONL session usually owns one directory holding its current generation
+  // (and possibly an older source). Remove the directory so a live writer
+  // cannot leave a second generation behind; fall back to the single file.
+  const sessionDir = dirname(location.path)
+  const ownsDirectory = basename(sessionDir) === sessionId
   try {
-    await rm(location.path)
+    if (ownsDirectory) await rm(sessionDir, { recursive: true })
+    else await rm(location.path)
   } catch (error) {
     const code = error?.code
     if (code === 'EPERM' || code === 'EBUSY' || code === 'EACCES') {
-      throw new HttpError(409, 'session_locked')
+      try {
+        await rm(location.path)
+        if (ownsDirectory) {
+          try { await rm(sessionDir, { recursive: true }) } catch { /* an open handle may keep the directory */ }
+        }
+      } catch (retryError) {
+        const retryCode = retryError?.code
+        if (retryCode === 'EPERM' || retryCode === 'EBUSY' || retryCode === 'EACCES') {
+          throw new HttpError(409, 'session_locked')
+        }
+        warn(ctx, `failed to delete session ${sessionId}`, retryError)
+        throw new HttpError(503, 'session_delete_failed')
+      }
+    } else {
+      warn(ctx, `failed to delete session ${sessionId}`, error)
+      throw new HttpError(503, 'session_delete_failed')
     }
-    warn(ctx, `failed to delete session ${sessionId}`, error)
-    throw new HttpError(503, 'session_delete_failed')
   }
   return { deleted: true }
 }
