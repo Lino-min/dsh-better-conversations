@@ -28,7 +28,9 @@ Quoting uses DSH's `insertQuote`. It fails with a short button notice when the c
 
 Open a conversation's `...` menu (or right-click it) and choose **Delete conversation**.
 
-Confirming **permanently deletes** the conversation's JSONL log; it cannot be recovered. Its favorites and hidden records are removed as well. A conversation that is still running is refused; stop it first. If the deleted conversation is still retained by the current page, the page reloads to drop it; unsent drafts are lost.
+Confirming **permanently deletes** the conversation's JSONL log; it cannot be recovered. Its favorites and hidden records are removed as well. A conversation that is still running is refused; stop it first.
+
+The current page may keep showing the row because the Host still holds the session in memory, but no further messages can be sent; the row disappears after re-entering the session list or restarting DSH.
 
 > Deletion is irreversible. The plugin handles the default JSONL session log only; other storage backends are refused. Deleting the conversation you are viewing closes it.
 

@@ -79,7 +79,7 @@ window.__ModuleLoader__.load({
       'menu.deleteHint': '永久删除，无法恢复',
       'dialog.deleteTitle': '永久删除这个会话？',
       'dialog.deleteBody': '「{title}」的会话日志会被永久删除，无法恢复；它的收藏和隐藏记录也会一起清理。',
-      'dialog.deleteHint': '如果会话仍在运行，请先停止。删除正在查看的会话会关闭它并重新加载页面；未发送的草稿会丢失。',
+      'dialog.deleteHint': '如果会话仍在运行，请先停止。删除后当前页面可能仍显示这一行，但已无法继续发消息；重新进入或重启 DSH 后消失。',
       'dialog.deleteConfirm': '永久删除',
       'dialog.cancel': '取消',
       'dialog.deleting': '正在删除…',
@@ -163,7 +163,7 @@ window.__ModuleLoader__.load({
       'menu.deleteHint': 'Permanently deletes; cannot be undone',
       'dialog.deleteTitle': 'Permanently delete this conversation?',
       'dialog.deleteBody': 'The conversation log for “{title}” is deleted permanently and cannot be recovered. Its favorites and hidden records are removed too.',
-      'dialog.deleteHint': 'If the conversation is still running, stop it first. Deleting the conversation you are viewing closes it and reloads the page; unsent drafts are lost.',
+      'dialog.deleteHint': 'If the conversation is still running, stop it first. The current page may keep showing the row, but no further messages can be sent; it disappears after re-entering or restarting DSH.',
       'dialog.deleteConfirm': 'Delete permanently',
       'dialog.cancel': 'Cancel',
       'dialog.deleting': 'Deleting…',
@@ -2076,16 +2076,8 @@ window.__ModuleLoader__.load({
             return
           }
           try { await ctx.sessions.refresh?.() } catch { /* the next refresh reconciles */ }
-          let retained = true
-          try {
-            const list = ctx.sessions.list.getSnapshot()
-            retained = list?.byId?.[state.sessionId] !== undefined
-          } catch { retained = true }
           toast.show(t('dialog.deleted', { title: state.title }))
           dialog.close()
-          if (retained) {
-            window.setTimeout(() => { window.location.reload() }, 650)
-          }
         } catch {
           setFailure(t('dialog.deleteFailed'))
         } finally {
