@@ -8,11 +8,11 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Yasmine-Lino/dsh-better-conversations.git"
+    "url": "git+https://github.com/Lino-min/dsh-better-conversations.git"
   },
-  "homepage": "https://github.com/Yasmine-Lino/dsh-better-conversations#readme",
+  "homepage": "https://github.com/Lino-min/dsh-better-conversations#readme",
   "bugs": {
-    "url": "https://github.com/Yasmine-Lino/dsh-better-conversations/issues"
+    "url": "https://github.com/Lino-min/dsh-better-conversations/issues"
   },
   "main": "index.js",
   "exports": {
@@ -29,6 +29,7 @@
     "README.md",
     "README.zh.md",
     "使用说明书.md",
+    "声明.md",
     "LICENSE",
     "icon.svg"
   ],
